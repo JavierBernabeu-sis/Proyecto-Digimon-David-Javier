@@ -5,7 +5,7 @@
 - Nombre: Panel de administración de Digimon
 - Objetivo: CRUD de digimones con búsqueda y login, con base de datos y ORM
 - Repositorio: https://github.com/JavierBernabeu-sis/Proyecto-Digimon-David-Javier
-- Fase actual: Fase 2 - Base de datos y modelos ORM terminada
+- Fase actual: Fase 3 - Interfaz con Flet (esqueleto con barra lateral hecho)
 - Última actualización: 10/12/2026
  
 ## 2. Versiones (OBLIGATORIO RESPETAR)
@@ -86,11 +86,15 @@ Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digi
 - 10/12/2026 rol y activo usan default (lo pone Python al insertar con el ORM), no server_default - siempre insertamos con el ORM
 - 10/12/2026 Las fechas automáticas (CURRENT_TIMESTAMP) se guardan en UTC en SQLite - al mostrarlas habrá que convertirlas a hora local
 - 10/12/2026 La carga lazy de las relaciones provoca el problema N+1 al listar - se resolverá en los repositorios con selectinload
+- 10/12/2026 Navegación con NavigationRail a la izquierda y un Container a la derecha que cambia de vista en on_change - es el control de Flet para una barra lateral
+- 10/12/2026 Las vistas son clases con @ft.control que heredan de ft.Column y crean sus controles en init() - es la forma de hacer controles propios en Flet 1.0.4
+- 10/12/2026 ES_ADMIN en main.py como variable temporal para ocultar la sección Usuarios - se quitará cuando haya login y se usará el rol del usuario
  
 ## 7. Convenciones de código
 - Nombres en español (dominio) y docstrings en español
 - La interfaz (views) NO importa SQLAlchemy: solo usa repositorios
 - Una clase por pantalla; componentes reutilizables en app/components
+- Vistas: archivo app/views/<seccion>_view.py con la clase <Seccion>View (@ft.control, hereda de ft.Column, controles en init())
 - Credenciales siempre en .env (nunca en el código ni en el chat)
 - Una sesión por operación: with SessionLocal() as session: ... session.commit(), y rollback si salta IntegrityError
 - Consultas con select() + session.scalars() / session.scalar() / session.get(). Nunca session.query()
@@ -99,8 +103,9 @@ Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digi
 - Hecho (fase 0): entorno virtual (env), Flet 1.0.4 y SQLAlchemy 2.x instalados, main.py con el Hola mundo, .gitignore, repositorio en GitHub enlazado
 - Hecho (fase 1): requisitos funcionales (30 puntos, incluidos los equipos), modelo de datos (Alternativa A + equipos, 5 tablas) y estructura de carpetas creada
 - Hecho (fase 2): .env con DATABASE_URL, config.py, app/database.py (engine con echo, SessionLocal, crear_tablas, PRAGMA foreign_keys=ON), app/models.py (5 tablas con sus relaciones), scripts/probar_orm.py y scripts/menu_orm.py
+- Hecho (fase 3): main.py con NavigationRail (Digimones, Equipos y Usuarios) y las vistas app/views/digimones_view.py, equipos_view.py y usuarios_view.py, de momento solo con su título
 - Funciona:
-  - python main.py abre la ventana (Hola mundo)
+  - python main.py abre el panel con la barra lateral y al pulsar cada sección cambia el título de la derecha (con ES_ADMIN = False no sale Usuarios)
   - python -m scripts.probar_orm borra y crea las tablas en digimones.db, inserta 2 usuarios, 5 niveles, 11 digimones y 2 equipos, y prueba listar, buscar, filtrar con JOIN, actualizar y borrar
   - python -m scripts.menu_orm es un menú interactivo para hacer el CRUD de digimones viendo el código SQLAlchemy, el SQL equivalente y el SQL real
   - Comprobado que las FK funcionan (insertar con nivel_id inexistente da IntegrityError) y que el UNIQUE del nombre hace ROLLBACK
@@ -108,8 +113,10 @@ Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digi
 - Errores abiertos: ninguno
  
 ## 9. Siguiente tarea
-- Fase 3: repositorios en app/repositories/ (empezando por el de digimones: listar, buscar por nombre, filtrar por nivel, crear, actualizar y borrar), usando selectinload para evitar el N+1, y probarlos con un script antes de conectarlos a Flet
+- Fase 3 / prompt 3.2: entender la navegación (on_change y selected_index del NavigationRail)
+- Después: repositorios en app/repositories/ (empezando por el de digimones: listar, buscar por nombre, filtrar por nivel, crear, actualizar y borrar), usando selectinload para evitar el N+1, y conectarlos a las vistas
  
 ## 10. Código de referencia
 (Pega solo los archivos necesarios para la tarea, completos)
-- Para la fase 3: app/models.py y app/database.py
+- Para la fase 3: main.py y app/views/ (para los repositorios, app/models.py y app/database.py)
+ 
