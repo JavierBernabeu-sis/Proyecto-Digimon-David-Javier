@@ -5,15 +5,16 @@
 - Nombre: Panel de administración de Digimon
 - Objetivo: CRUD de digimones con búsqueda y login, con base de datos y ORM
 - Repositorio: https://github.com/JavierBernabeu-sis/Proyecto-Digimon-David-Javier
-- Fase actual: Fase 1 - Diseño (requisitos, modelo de datos y estructura) terminada
+- Fase actual: Fase 2 - Base de datos y modelos ORM terminada
 - Última actualización: 10/12/2026
  
 ## 2. Versiones (OBLIGATORIO RESPETAR)
 - Python: 3.10.12
 - Flet: 1.0 (compatible con 1.0). Versión instalada (pip show flet): 1.0.4
 - SQLAlchemy: 2.x, estilo 2.0 (DeclarativeBase, Mapped, mapped_column, select())
+- python-dotenv: para leer el .env desde config.py
 - Base de datos actual: SQLite (digimones.db)  |  Futuro: MariaDB/MySQL
-- Sistema operativo: Linux  |  Editor: Visual Studio Code
+- Sistema operativo: Linux  |  Editor: Visual Studio Code  |  Entorno virtual: env/
  
 ## 3. PROHIBIDO (sintaxis antigua)
 - Flet: ft.app(target=main), ElevatedButton, ft.colors, error_text, page.go, page.open, Dropdown on_change
@@ -24,6 +25,7 @@
 Partimos de la estructura que propuso el profesor y añadimos docs/, datos/, los __init__.py y PROMPT_ARRANQUE.md.
 ```
 Proyecto-Digimon-David-Javier/
+├── env/                    # entorno virtual (NO se sube a Git)
 ├── main.py                 # punto de entrada (configura la página)
 ├── config.py               # lee la configuración desde .env
 ├── .env                    # NO se sube a Git (credenciales)
@@ -34,9 +36,10 @@ Proyecto-Digimon-David-Javier/
 ├── PROMPT_ARRANQUE.md      # reglas para la IA
 ├── BITACORA.md             # registro del trabajo con IA
 ├── README.md
+├── digimones.db            # base de datos SQLite (NO se sube a Git, se genera sola)
 ├── app/
 │   ├── __init__.py
-│   ├── database.py         # engine y sesiones
+│   ├── database.py         # engine, SessionLocal y crear_tablas()
 │   ├── models.py           # modelos SQLAlchemy
 │   ├── repositories/       # acceso a datos (CRUD, búsquedas)
 │   ├── services/           # lógica de negocio (login, importación API)
@@ -44,12 +47,13 @@ Proyecto-Digimon-David-Javier/
 │   └── components/         # componentes de interfaz reutilizables
 ├── docs/                   # requisitos.md, modelo_datos.md
 ├── datos/                  # JSON de prueba + LEEME.md
-├── scripts/                # seed.py, crear_admin.py...
+├── scripts/                # probar_orm.py, menu_orm.py (luego seed.py, crear_admin.py...)
 └── tests/
 ```
-- Cada subcarpeta de app/ lleva su propio __init__.py. scripts/, tests/ y datos/ llevan un .gitkeep mientras estén vacías
+- Cada subcarpeta de app/ lleva su propio __init__.py. tests/ lleva un .gitkeep mientras esté vacía
 - Capas: views -> services -> repositories -> models/database -> config (.env). Las vistas nunca importan SQLAlchemy
 - Cambiar de SQLite a MariaDB solo afecta a DATABASE_URL en el .env
+- Los scripts se ejecutan desde la raíz con python -m scripts.nombre (sin .py)
  
 ## 5. Modelo de datos (Alternativa A + equipos)
 | Tabla | Campos principales | Relaciones |
@@ -62,6 +66,9 @@ Proyecto-Digimon-David-Javier/
  
 Diagrama completo en docs/modelo_datos.md y requisitos en docs/requisitos.md. Los datos de la Digimon API tienen los campos name, img y level (ver datos/LEEME.md).
  
+Implementado en app/models.py: clases Usuario, Nivel, Digimon y Equipo, y la tabla equipo_digimon (Table, sin clase).
+Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digimon.creado_por, Usuario.equipos <-> Equipo.usuario, Nivel.digimones <-> Digimon.nivel, Equipo.digimones <-> Digimon.equipos (secondary=equipo_digimon).
+ 
 ## 6. Decisiones tomadas
 - 30/11/2026 Fijar Flet 1.0.4 en requirements.txt - ya existe la 1.1.x y no queremos cambios de API
 - 30/11/2026 SQLite para desarrollo - más sencillo, el cambio a MariaDB será solo cambiar la URL en .env
@@ -72,23 +79,37 @@ Diagrama completo en docs/modelo_datos.md y requisitos en docs/requisitos.md. Lo
 - 03/12/2026 nivel_id obligatorio - qué hacer con niveles desconocidos al importar se decide al hacer la importación
 - 10/12/2026 Añadimos equipos: cada usuario (admin o normal) gestiona sus propios equipos, varios por usuario, máximo 6 digimones por equipo sin repetir, sin orden. Relación N:M equipos-digimones con la tabla intermedia equipo_digimon y ON DELETE CASCADE - el usuario normal pasa a poder gestionar sus equipos (cambia el requisito 8)
 - 10/12/2026 Estructura de carpetas: la del profesor con 5 cambios (__init__.py, comentario en español, docs/, datos/ con LEEME.md, PROMPT_ARRANQUE.md en el árbol) - el diagrama y los requisitos tienen que estar en el repositorio y los JSON juntos con su descripción
+- 10/12/2026 config.py lee DATABASE_URL con python-dotenv (por defecto sqlite:///digimones.db) - las credenciales nunca van en el código
+- 10/12/2026 PRAGMA foreign_keys=ON con un evento "connect" del engine en app/database.py - SQLite ignora las FK si no se activan en cada conexión
+- 10/12/2026 echo=True en el engine durante el desarrollo - para ver el SQL que genera el ORM. Se pondrá a False más adelante
+- 10/12/2026 El máximo de 6 digimones por equipo se comprueba en services/, no en la base de datos - no se puede hacer con una restricción sencilla
+- 10/12/2026 rol y activo usan default (lo pone Python al insertar con el ORM), no server_default - siempre insertamos con el ORM
+- 10/12/2026 Las fechas automáticas (CURRENT_TIMESTAMP) se guardan en UTC en SQLite - al mostrarlas habrá que convertirlas a hora local
+- 10/12/2026 La carga lazy de las relaciones provoca el problema N+1 al listar - se resolverá en los repositorios con selectinload
  
 ## 7. Convenciones de código
 - Nombres en español (dominio) y docstrings en español
 - La interfaz (views) NO importa SQLAlchemy: solo usa repositorios
 - Una clase por pantalla; componentes reutilizables en app/components
 - Credenciales siempre en .env (nunca en el código ni en el chat)
+- Una sesión por operación: with SessionLocal() as session: ... session.commit(), y rollback si salta IntegrityError
+- Consultas con select() + session.scalars() / session.scalar() / session.get(). Nunca session.query()
  
 ## 8. Estado actual
-- Hecho (fase 0): entorno virtual (.venv), Flet 1.0.4 y SQLAlchemy 2.x instalados, main.py con el Hola mundo, .gitignore, repositorio en GitHub enlazado
+- Hecho (fase 0): entorno virtual (env), Flet 1.0.4 y SQLAlchemy 2.x instalados, main.py con el Hola mundo, .gitignore, repositorio en GitHub enlazado
 - Hecho (fase 1): requisitos funcionales (30 puntos, incluidos los equipos), modelo de datos (Alternativa A + equipos, 5 tablas) y estructura de carpetas creada
-- Funciona: el Hola mundo (python main.py abre la ventana)
-- Pendiente (más adelante): requirements.txt, .env.example, subir los JSON de datos de prueba a datos/
+- Hecho (fase 2): .env con DATABASE_URL, config.py, app/database.py (engine con echo, SessionLocal, crear_tablas, PRAGMA foreign_keys=ON), app/models.py (5 tablas con sus relaciones), scripts/probar_orm.py y scripts/menu_orm.py
+- Funciona:
+  - python main.py abre la ventana (Hola mundo)
+  - python -m scripts.probar_orm borra y crea las tablas en digimones.db, inserta 2 usuarios, 5 niveles, 11 digimones y 2 equipos, y prueba listar, buscar, filtrar con JOIN, actualizar y borrar
+  - python -m scripts.menu_orm es un menú interactivo para hacer el CRUD de digimones viendo el código SQLAlchemy, el SQL equivalente y el SQL real
+  - Comprobado que las FK funcionan (insertar con nivel_id inexistente da IntegrityError) y que el UNIQUE del nombre hace ROLLBACK
+- Pendiente (más adelante): requirements.txt (incluir python-dotenv), .env.example, subir los JSON de datos de prueba a datos/
 - Errores abiertos: ninguno
  
 ## 9. Siguiente tarea
-- Fase 2: crear config.py (lee DATABASE_URL del .env), app/database.py (engine y sesiones) y app/models.py (Usuario, Nivel, Digimon, Equipo y la tabla equipo_digimon) y comprobar que se crean las tablas en digimones.db (con PRAGMA foreign_keys=ON en SQLite)
+- Fase 3: repositorios en app/repositories/ (empezando por el de digimones: listar, buscar por nombre, filtrar por nivel, crear, actualizar y borrar), usando selectinload para evitar el N+1, y probarlos con un script antes de conectarlos a Flet
  
 ## 10. Código de referencia
 (Pega solo los archivos necesarios para la tarea, completos)
- 
+- Para la fase 3: app/models.py y app/database.py
