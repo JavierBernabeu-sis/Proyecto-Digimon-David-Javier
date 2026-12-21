@@ -1,4 +1,4 @@
-"""Vista de la sección Digimones: listado en una tabla, crear y editar.
+"""Vista de la sección Digimones: listado en una tabla, crear, editar y borrar.
 
 Solo usa los repositorios y el componente del formulario,
 nunca SQLAlchemy directamente.
@@ -8,6 +8,7 @@ import flet as ft
 
 from app.components.formulario_digimon import FormularioDigimon
 from app.repositories import digimones_repository
+from app.repositories.digimones_repository import DigimonError
 
 # Temporal hasta que haya login: los digimones nuevos los crea el admin (id 1)
 USUARIO_ACTUAL_ID = 1
@@ -42,12 +43,26 @@ class DigimonesView(ft.Column):
     # ------------------------------------------------------------------
 
     def _recargar_tabla(self):
-        """Vuelve a leer los digimones del repositorio y rehace la tabla."""
+        """Vuelve a leer los digimones del repositorio y rehace la tabla.
+
+        Solo cambia los controles. Para que se vea en pantalla después de
+        guardar o borrar hay que usar _refrescar_tabla().
+        """
         digimones = digimones_repository.listar_digimones()
         if digimones:
             self.zona_tabla.content = self._crear_tabla(digimones)
         else:
             self.zona_tabla.content = ft.Text("Todavía no hay digimones.", italic=True)
+
+    def _refrescar_tabla(self):
+        """Recarga la tabla y envía el cambio a la pantalla.
+
+        Hace falta update() porque show_dialog() y pop_dialog() ya llaman a
+        update() por dentro, y en Flet 1.0.4, si en un evento ya se ha llamado
+        a update(), la actualización automática del final no se hace.
+        """
+        self._recargar_tabla()
+        self.zona_tabla.update()
 
     def _crear_tabla(self, digimones):
         """Devuelve un DataTable con una fila por digimon."""
@@ -72,11 +87,22 @@ class DigimonesView(ft.Column):
                 ft.DataCell(content=digimon.nivel.nombre),
                 ft.DataCell(content=digimon.tipo or "-"),
                 ft.DataCell(
-                    content=ft.IconButton(
-                        icon=ft.Icons.EDIT,
-                        tooltip="Editar",
-                        # d=digimon guarda el digimon de ESTA fila
-                        on_click=lambda e, d=digimon: self._abrir_formulario(d),
+                    content=ft.Row(
+                        [
+                            ft.IconButton(
+                                icon=ft.Icons.EDIT,
+                                tooltip="Editar",
+                                # d=digimon guarda el digimon de ESTA fila
+                                on_click=lambda e, d=digimon: self._abrir_formulario(d),
+                            ),
+                            ft.IconButton(
+                                icon=ft.Icons.DELETE,
+                                icon_color=ft.Colors.ERROR,
+                                tooltip="Borrar",
+                                on_click=lambda e, d=digimon: self._confirmar_borrado(d),
+                            ),
+                        ],
+                        spacing=0,
                     )
                 ),
             ]
@@ -105,6 +131,41 @@ class DigimonesView(ft.Column):
         formulario.preparar(
             digimon=digimon,
             creado_por_id=USUARIO_ACTUAL_ID,
-            al_guardar=self._recargar_tabla,
+            al_guardar=self._refrescar_tabla,
         )
         self.page.show_dialog(formulario)
+
+    # ------------------------------------------------------------------
+    # Borrar
+    # ------------------------------------------------------------------
+
+    def _confirmar_borrado(self, digimon):
+        """Paso 1: abre el diálogo que pregunta si de verdad se quiere borrar."""
+        dialogo = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("Borrar digimon"),
+            content=ft.Text(f"¿Seguro que quieres borrar {digimon.nombre}?"),
+            actions=[
+                ft.TextButton("Cancelar", on_click=lambda e: self.page.pop_dialog()),
+                ft.Button(
+                    "Borrar",
+                    icon=ft.Icons.DELETE,
+                    # Solo se guarda el id: es lo único que necesita el repositorio
+                    on_click=lambda e, id_=digimon.id: self._borrar(id_),
+                ),
+            ],
+        )
+        self.page.show_dialog(dialogo)
+
+    def _borrar(self, digimon_id):
+        """Paso 2: cierra el diálogo, borra con el repositorio, recarga y avisa."""
+        self.page.pop_dialog()
+        try:
+            digimones_repository.borrar_digimon(digimon_id)
+            mensaje = "Digimon borrado"
+        except DigimonError as error:
+            # Por ejemplo, si otro usuario ya lo había borrado
+            mensaje = str(error)
+
+        self._refrescar_tabla()
+        self.page.show_dialog(ft.SnackBar(content=ft.Text(mensaje)))
