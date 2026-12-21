@@ -5,7 +5,7 @@
 - Nombre: Panel de administración de Digimon
 - Objetivo: CRUD de digimones con búsqueda y login, con base de datos y ORM
 - Repositorio: https://github.com/JavierBernabeu-sis/Proyecto-Digimon-David-Javier
-- Fase actual: Fase 5 - Catálogos, relaciones e inicializar datos (5.1 catálogo de niveles hecho)
+- Fase actual: Fase 5 - Catálogos, relaciones e inicializar datos (5.1 y 5.2 hechos)
 - Última actualización: 21/12/2026
  
 ## 2. Versiones (OBLIGATORIO RESPETAR)
@@ -99,6 +99,7 @@ Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digi
 - 21/12/2026 Niveles como catálogo con su propia sección (solo admin): listar, crear, renombrar (nombre y orden) y borrar - los niveles dejan de depender de los scripts de prueba
 - 21/12/2026 Un nivel solo se borra si ningún digimon lo usa (NivelEnUsoError) - la FK nivel_id ya lo impide, pero así el mensaje es claro
 - 21/12/2026 La columna Digimones de Niveles se calcula con una sola consulta GROUP BY (contar_digimones_por_nivel) - evita una consulta por cada nivel
+- 21/12/2026 Los repositorios que devuelven digimones cargan el nivel con selectinload - medido con scripts/contar_consultas.py: siempre 2 consultas en vez de 1 + niveles distintos, y sin él daría DetachedInstanceError con la sesión cerrada
 - 21/12/2026 Borrar con un ft.AlertDialog de confirmación y un ft.SnackBar al terminar, los dos con page.show_dialog() - así no se borra nada por un clic sin querer y el usuario ve qué ha pasado
 - 21/12/2026 Excepción a la decisión del 18/12: si en un evento se llama a show_dialog() o pop_dialog(), hay que llamar a update() del control que ha cambiado (_refrescar_tabla() hace self.zona_tabla.update()) - esos métodos llaman a update() por dentro y entonces Flet no hace la actualización automática
  
@@ -126,11 +127,13 @@ Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digi
 - Hecho (fase 4 / 4.3): app/repositories/niveles_repository.py (listar_niveles), app/components/formulario_digimon.py (FormularioDigimon) y en la vista el botón Nuevo digimon y el lápiz de editar en cada fila
 - Hecho (fase 4 / 4.4): papelera en cada fila con diálogo de confirmación y SnackBar, y _refrescar_tabla() para que la tabla se vea actualizada al crear, editar y borrar
 - Hecho (fase 5 / 5.1): niveles_repository.py (listar, contar digimones por nivel, crear, renombrar y borrar con errores propios), app/components/formulario_nivel.py, app/views/niveles_view.py y la sección Niveles en main.py
+- Hecho (fase 5 / 5.2): entendida la relación digimon-nivel (se guarda nivel_id, digimon.nivel es un relationship) y medido el N+1 con scripts/contar_consultas.py. El desplegable de nivel ya estaba desde el 4.3
 - Funciona:
   - python main.py abre el panel con la barra lateral y al pulsar cada sección cambia el título de la derecha (con ES_ADMIN = True salen Niveles y Usuarios y con False no)
   - En Digimones sale la tabla. Con Nuevo digimon y con el lápiz se abre el formulario, se validan los campos obligatorios, sale el error de nombre repetido debajo del nombre y al guardar la tabla se recarga al momento
   - Con la papelera sale la confirmación. Cancelar no hace nada y Borrar quita la fila al momento y enseña "Digimon borrado"
   - En Niveles se crean, renombran y borran niveles. Un nivel con digimones no se deja borrar y los niveles nuevos salen en el desplegable del formulario de digimon
+  - python -m scripts.contar_consultas enseña con echo=True el SQL del listado con y sin selectinload y cuenta las consultas (no modifica la base de datos)
   - python -m scripts.probar_repositorio_digimones prueba todas las funciones del repositorio y sus errores
   - python -m scripts.probar_orm borra y crea las tablas en digimones.db, inserta 2 usuarios, 5 niveles, 11 digimones y 2 equipos, y prueba listar, buscar, filtrar con JOIN, actualizar y borrar
   - python -m scripts.menu_orm es un menú interactivo para hacer el CRUD de digimones viendo el código SQLAlchemy, el SQL equivalente y el SQL real
@@ -139,7 +142,6 @@ Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digi
 - Errores abiertos: ninguno
  
 ## 9. Siguiente tarea
-- Fase 5 / prompt 5.2: entender la relación digimon-nivel en el formulario (nivel_id y digimon.nivel) y contar con echo=True las consultas del listado con y sin selectinload (el desplegable de nivel ya está hecho desde el 4.3)
 - Fase 5 / prompt 5.3: scripts/seed.py y botón "Importar datos" (solo admin) idempotentes, con la lógica en app/services/
 - Después: búsqueda y filtro por nivel en la vista, login con roles, equipos y gestión de usuarios
  
