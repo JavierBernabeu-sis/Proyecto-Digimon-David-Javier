@@ -5,8 +5,8 @@
 - Nombre: Panel de administración de Digimon
 - Objetivo: CRUD de digimones con búsqueda y login, con base de datos y ORM
 - Repositorio: https://github.com/JavierBernabeu-sis/Proyecto-Digimon-David-Javier
-- Fase actual: Fase 3 - Interfaz con Flet (esqueleto y navegación hechos)
-- Última actualización: 18/12/2026
+- Fase actual: Fase 4 - CRUD de digimones en la interfaz (listado, crear y editar hechos)
+- Última actualización: 21/12/2026
  
 ## 2. Versiones (OBLIGATORIO RESPETAR)
 - Python: 3.10.12
@@ -17,7 +17,8 @@
 - Sistema operativo: Linux  |  Editor: Visual Studio Code  |  Entorno virtual: env/
  
 ## 3. PROHIBIDO (sintaxis antigua)
-- Flet: ft.app(target=main), ElevatedButton, ft.colors, error_text, page.go, page.open, Dropdown on_change
+- Flet: ft.app(target=main), ElevatedButton, ft.colors, error_text en TextField (se usa error), page.go, page.open, Dropdown on_change (se usa on_select)
+- Excepción: el Dropdown de Flet 1.0.4 no tiene error, ahí sí se usa error_text
 - SQLAlchemy: declarative_base(), session.query(), sintaxis 1.x
 - Si no estás seguro de que algo exista en mi versión, dímelo. No lo inventes.
  
@@ -90,12 +91,19 @@ Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digi
 - 10/12/2026 Las vistas son clases con @ft.control que heredan de ft.Column y crean sus controles en init() - es la forma de hacer controles propios en Flet 1.0.4
 - 10/12/2026 ES_ADMIN en main.py como variable temporal para ocultar la sección Usuarios (ahora está a True) - se quitará cuando haya login y se usará el rol del usuario
 - 18/12/2026 No llamamos a page.update() en los manejadores de eventos - en Flet 1.0.4 la página se actualiza sola al terminar el manejador
+- 18/12/2026 El repositorio de digimones lanza errores propios (DigimonError y sus hijos NombreRepetidoError, DigimonNoEncontradoError y DatosNoValidosError) - la vista los captura y enseña el mensaje sin saber nada de SQLAlchemy
+- 18/12/2026 El listado usa ft.DataTable con las columnas Imagen, Nombre, Nivel y Tipo - el nivel viene cargado con selectinload y se puede usar con la sesión cerrada
+- 21/12/2026 Un solo formulario (FormularioDigimon, un ft.AlertDialog en app/components/) para crear y editar, que se abre con page.show_dialog() y se cierra con page.pop_dialog() - así no se repite el código
+- 21/12/2026 Los datos que no son de Flet (el digimon, funciones) no se declaran como campos de la clase @ft.control, se guardan como atributos en un método (preparar()) - Flet intenta enviar los campos a la interfaz y da "Cannot serialize"
+- 21/12/2026 USUARIO_ACTUAL_ID = 1 (el admin) en digimones_view.py como creador de los digimones nuevos - se quitará cuando haya login
  
 ## 7. Convenciones de código
 - Nombres en español (dominio) y docstrings en español
 - La interfaz (views) NO importa SQLAlchemy: solo usa repositorios
 - Una clase por pantalla; componentes reutilizables en app/components
 - Vistas: archivo app/views/<seccion>_view.py con la clase <Seccion>View (@ft.control, hereda de ft.Column, controles en init())
+- Repositorios: archivo app/repositories/<tabla>_repository.py con funciones (no clases) y errores propios en español
+- En una clase @ft.control solo se declaran con tipo propiedades que Flet pueda enviar (texto, números, controles). Lo demás va como atributo normal
 - Credenciales siempre en .env (nunca en el código ni en el chat)
 - Una sesión por operación: with SessionLocal() as session: ... session.commit(), y rollback si salta IntegrityError
 - Consultas con select() + session.scalars() / session.scalar() / session.get(). Nunca session.query()
@@ -106,8 +114,13 @@ Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digi
 - Hecho (fase 2): .env con DATABASE_URL, config.py, app/database.py (engine con echo, SessionLocal, crear_tablas, PRAGMA foreign_keys=ON), app/models.py (5 tablas con sus relaciones), scripts/probar_orm.py y scripts/menu_orm.py
 - Hecho (fase 3): main.py con NavigationRail (Digimones, Equipos y Usuarios) y las vistas app/views/digimones_view.py, equipos_view.py y usuarios_view.py, de momento solo con su título
 - Hecho (fase 3 / prompt 3.2): entendida la navegación: on_change se dispara al pulsar, selected_index da la posición en la lista secciones y con ella se cambia contenido.content. En Flet 1.0.4 no hace falta page.update()
+- Hecho (fase 4 / 4.1): app/repositories/digimones_repository.py (listar, buscar, filtrar por nivel, obtener, crear, actualizar y borrar, con selectinload y errores propios) y scripts/probar_repositorio_digimones.py
+- Hecho (fase 4 / 4.2): digimones_view.py muestra el listado en un ft.DataTable (Imagen, Nombre, Nivel y Tipo)
+- Hecho (fase 4 / 4.3): app/repositories/niveles_repository.py (listar_niveles), app/components/formulario_digimon.py (FormularioDigimon) y en la vista el botón Nuevo digimon y el lápiz de editar en cada fila
 - Funciona:
   - python main.py abre el panel con la barra lateral y al pulsar cada sección cambia el título de la derecha (con ES_ADMIN = True sale Usuarios y con False no)
+  - En Digimones sale la tabla. Con Nuevo digimon y con el lápiz se abre el formulario, se validan los campos obligatorios, sale el error de nombre repetido debajo del nombre y al guardar la tabla se recarga
+  - python -m scripts.probar_repositorio_digimones prueba todas las funciones del repositorio y sus errores
   - python -m scripts.probar_orm borra y crea las tablas en digimones.db, inserta 2 usuarios, 5 niveles, 11 digimones y 2 equipos, y prueba listar, buscar, filtrar con JOIN, actualizar y borrar
   - python -m scripts.menu_orm es un menú interactivo para hacer el CRUD de digimones viendo el código SQLAlchemy, el SQL equivalente y el SQL real
   - Comprobado que las FK funcionan (insertar con nivel_id inexistente da IntegrityError) y que el UNIQUE del nombre hace ROLLBACK
@@ -115,8 +128,8 @@ Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digi
 - Errores abiertos: ninguno
  
 ## 9. Siguiente tarea
-- Repositorios en app/repositories/ (empezando por el de digimones: listar, buscar por nombre, filtrar por nivel, crear, actualizar y borrar), usando selectinload para evitar el N+1, y conectarlos a las vistas
+- Fase 4 / prompt 4.4: borrar un digimon con un botón en cada fila, un ft.AlertDialog de confirmación y un ft.SnackBar al terminar, recargando la tabla
  
 ## 10. Código de referencia
 (Pega solo los archivos necesarios para la tarea, completos)
-- Para la fase 3: main.py y app/views/ (para los repositorios, app/models.py y app/database.py)
+- Para la fase 4: app/views/digimones_view.py, app/components/formulario_digimon.py y app/repositories/digimones_repository.py

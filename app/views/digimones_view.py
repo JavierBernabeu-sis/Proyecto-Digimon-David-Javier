@@ -1,11 +1,16 @@
-"""Vista de la sección Digimones: listado en una tabla.
+"""Vista de la sección Digimones: listado en una tabla, crear y editar.
 
-Solo usa el repositorio de digimones, nunca SQLAlchemy directamente.
+Solo usa los repositorios y el componente del formulario,
+nunca SQLAlchemy directamente.
 """
 
 import flet as ft
 
+from app.components.formulario_digimon import FormularioDigimon
 from app.repositories import digimones_repository
+
+# Temporal hasta que haya login: los digimones nuevos los crea el admin (id 1)
+USUARIO_ACTUAL_ID = 1
 
 
 @ft.control
@@ -18,17 +23,31 @@ class DigimonesView(ft.Column):
         # Si hay muchos digimones, la columna hace scroll
         self.scroll = ft.ScrollMode.AUTO
 
-        digimones = digimones_repository.listar_digimones()
-
-        if digimones:
-            contenido = self._crear_tabla(digimones)
-        else:
-            contenido = ft.Text("Todavía no hay digimones.", italic=True)
+        # Contenedor de la tabla: al recargar solo se cambia su content
+        self.zona_tabla = ft.Container()
+        self._recargar_tabla()
 
         self.controls = [
             ft.Text("Digimones", size=30, weight=ft.FontWeight.BOLD),
-            contenido,
+            ft.Button(
+                "Nuevo digimon",
+                icon=ft.Icons.ADD,
+                on_click=lambda e: self._abrir_formulario(),
+            ),
+            self.zona_tabla,
         ]
+
+    # ------------------------------------------------------------------
+    # Tabla
+    # ------------------------------------------------------------------
+
+    def _recargar_tabla(self):
+        """Vuelve a leer los digimones del repositorio y rehace la tabla."""
+        digimones = digimones_repository.listar_digimones()
+        if digimones:
+            self.zona_tabla.content = self._crear_tabla(digimones)
+        else:
+            self.zona_tabla.content = ft.Text("Todavía no hay digimones.", italic=True)
 
     def _crear_tabla(self, digimones):
         """Devuelve un DataTable con una fila por digimon."""
@@ -38,6 +57,7 @@ class DigimonesView(ft.Column):
                 ft.DataColumn(label="Nombre"),
                 ft.DataColumn(label="Nivel"),
                 ft.DataColumn(label="Tipo"),
+                ft.DataColumn(label="Acciones"),
             ],
             rows=[self._crear_fila(d) for d in digimones],
         )
@@ -51,6 +71,14 @@ class DigimonesView(ft.Column):
                 # El nivel viene cargado del repositorio (selectinload)
                 ft.DataCell(content=digimon.nivel.nombre),
                 ft.DataCell(content=digimon.tipo or "-"),
+                ft.DataCell(
+                    content=ft.IconButton(
+                        icon=ft.Icons.EDIT,
+                        tooltip="Editar",
+                        # d=digimon guarda el digimon de ESTA fila
+                        on_click=lambda e, d=digimon: self._abrir_formulario(d),
+                    )
+                ),
             ]
         )
 
@@ -66,3 +94,17 @@ class DigimonesView(ft.Column):
             fit=ft.BoxFit.CONTAIN,
             error_content=icono,  # si la URL falla, sale el icono
         )
+
+    # ------------------------------------------------------------------
+    # Formulario (crear y editar)
+    # ------------------------------------------------------------------
+
+    def _abrir_formulario(self, digimon=None):
+        """Abre el formulario: vacío para crear o con los datos para editar."""
+        formulario = FormularioDigimon()
+        formulario.preparar(
+            digimon=digimon,
+            creado_por_id=USUARIO_ACTUAL_ID,
+            al_guardar=self._recargar_tabla,
+        )
+        self.page.show_dialog(formulario)
