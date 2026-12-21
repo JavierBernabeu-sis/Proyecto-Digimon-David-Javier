@@ -1,17 +1,17 @@
-"""Vista de la sección Digimones: listado en una tabla, crear, editar y borrar.
+"""Vista de la sección Digimones: listado en una tabla, crear, editar, borrar e importar.
 
-Solo usa los repositorios y el componente del formulario,
-nunca SQLAlchemy directamente.
+Solo usa los repositorios, el servicio de importación y el componente
+del formulario, nunca SQLAlchemy directamente.
 """
 
 import flet as ft
 
+from app import sesion
 from app.components.formulario_digimon import FormularioDigimon
 from app.repositories import digimones_repository
 from app.repositories.digimones_repository import DigimonError
-
-# Temporal hasta que haya login: los digimones nuevos los crea el admin (id 1)
-USUARIO_ACTUAL_ID = 1
+from app.services import importacion_service
+from app.services.importacion_service import ImportacionError
 
 
 @ft.control
@@ -28,13 +28,26 @@ class DigimonesView(ft.Column):
         self.zona_tabla = ft.Container()
         self._recargar_tabla()
 
-        self.controls = [
-            ft.Text("Digimones", size=30, weight=ft.FontWeight.BOLD),
+        botones = [
             ft.Button(
                 "Nuevo digimon",
                 icon=ft.Icons.ADD,
                 on_click=lambda e: self._abrir_formulario(),
             ),
+        ]
+        # El botón de importar solo lo ve el admin
+        if sesion.ES_ADMIN:
+            botones.append(
+                ft.Button(
+                    "Importar datos",
+                    icon=ft.Icons.DOWNLOAD,
+                    on_click=lambda e: self._importar(),
+                )
+            )
+
+        self.controls = [
+            ft.Text("Digimones", size=30, weight=ft.FontWeight.BOLD),
+            ft.Row(botones),
             self.zona_tabla,
         ]
 
@@ -130,7 +143,7 @@ class DigimonesView(ft.Column):
         formulario = FormularioDigimon()
         formulario.preparar(
             digimon=digimon,
-            creado_por_id=USUARIO_ACTUAL_ID,
+            creado_por_id=sesion.USUARIO_ACTUAL_ID,
             al_guardar=self._refrescar_tabla,
         )
         self.page.show_dialog(formulario)
@@ -165,6 +178,21 @@ class DigimonesView(ft.Column):
             mensaje = "Digimon borrado"
         except DigimonError as error:
             # Por ejemplo, si otro usuario ya lo había borrado
+            mensaje = str(error)
+
+        self._refrescar_tabla()
+        self.page.show_dialog(ft.SnackBar(content=ft.Text(mensaje)))
+
+    # ------------------------------------------------------------------
+    # Importar (solo admin)
+    # ------------------------------------------------------------------
+
+    def _importar(self):
+        """Importa datos/muestra_api_digimon.json, recarga la tabla y enseña el resumen."""
+        try:
+            resumen = importacion_service.importar_digimones(sesion.USUARIO_ACTUAL_ID)
+            mensaje = importacion_service.describir_resumen(resumen)
+        except ImportacionError as error:
             mensaje = str(error)
 
         self._refrescar_tabla()

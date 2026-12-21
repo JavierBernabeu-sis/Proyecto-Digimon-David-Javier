@@ -1,0 +1,82 @@
+[
+  {
+    "name": "Koromon",
+    "img": "https://digimon.shadowsmith.com/img/koromon.jpg",
+    "level": "In Training"
+  },
+  {
+    "name": "Tsunomon",
+    "img": "https://digimon.shadowsmith.com/img/tsunomon.jpg",
+    "level": "In Training"
+  },
+  {
+    "name": "Agumon",
+    "img": "https://digimon.shadowsmith.com/img/agumon.jpg",
+    "level": "Rookie"
+  },
+  {
+    "name": "Gabumon",
+    "img": "https://digimon.shadowsmith.com/img/gabumon.jpg",
+    "level": "Rookie"
+  },
+  {
+    "name": "Kuwagamon",
+    "img": "https://digimon.shadowsmith.com/img/kuwagamon.jpg",
+    "level": "Champion"
+  },
+  {
+    "name": "Greymon",
+    "img": "https://digimon.shadowsmith.com/img/greymon.jpg",
+    "level": "Champion"
+  },
+  {
+    "name": "Andromon",
+    "img": "https://digimon.shadowsmith.com/img/andromon.jpg",
+    "level": "Ultimate"
+  },
+  {
+    "name": "Monzaemon",
+    "img": "https://digimon.shadowsmith.com/img/monzaemon.jpg",
+    "level": "Ultimate"
+  },
+  {
+    "name": "Botamon",
+    "img": "https://digimon.shadowsmith.com/img/botamon.jpg",
+    "level": "Fresh"
+  },
+  {
+    "name": "Punimon",
+    "img": "https://digimon.shadowsmith.com/img/punimon.jpg",
+    "level": "Fresh"
+  },
+  {
+    "name": "VenomMyotismon",
+    "img": "https://digimon.shadowsmith.com/img/venommyotismon.jpg",
+    "level": "Mega"
+  },
+  {
+    "name": "WarGreymon",
+    "img": "https://digimon.shadowsmith.com/img/wargreymon.jpg",
+    "level": "Mega"
+  },
+  {
+    "name": "DemiVeemon",
+    "img": "https://digimon.shadowsmith.com/img/demiveemon.jpg",
+    "level": "Training"
+  },
+  {
+    "name": "Poromon",
+    "img": "https://digimon.shadowsmith.com/img/poromon.jpg",
+    "level": "Training"
+  },
+  {
+    "name": "Flamedramon",
+    "img": "https://digimon.shadowsmith.com/img/flamedramon.jpg",
+    "level": "Armor"
+  },
+  {
+    "name": "Raidramon",
+    "img": "https://digimon.shadowsmith.com/img/raidramon.jpg",
+    "level": "Armor"
+  }
+]

@@ -2,13 +2,11 @@
 
 import flet as ft
 
+from app import sesion
 from app.views.digimones_view import DigimonesView
 from app.views.equipos_view import EquiposView
 from app.views.niveles_view import NivelesView
 from app.views.usuarios_view import UsuariosView
-
-# Temporal hasta que haya login: con False desaparecen las secciones Niveles y Usuarios
-ES_ADMIN = True
 
 
 def main(page: ft.Page):
@@ -21,7 +19,8 @@ def main(page: ft.Page):
         ("Digimones", ft.Icons.CATCHING_POKEMON_OUTLINED, ft.Icons.CATCHING_POKEMON, DigimonesView),
         ("Equipos", ft.Icons.GROUPS_OUTLINED, ft.Icons.GROUPS, EquiposView),
     ]
-    if ES_ADMIN:
+    # Secciones solo para el admin (ES_ADMIN está en app/sesion.py)
+    if sesion.ES_ADMIN:
         secciones.append(("Niveles", ft.Icons.LAYERS_OUTLINED, ft.Icons.LAYERS, NivelesView))
         secciones.append(("Usuarios", ft.Icons.PERSON_OUTLINE, ft.Icons.PERSON, UsuariosView))
 

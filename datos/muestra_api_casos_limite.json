@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Agumon",
+    "img": "https://digimon.shadowsmith.com/img/agumon.jpg",
+    "level": "Rookie"
+  },
+  {
+    "name": "agumon",
+    "img": "https://digimon.shadowsmith.com/img/agumon.jpg",
+    "level": "Rookie"
+  },
+  {
+    "name": "  Gabumon  ",
+    "img": "https://digimon.shadowsmith.com/img/gabumon.jpg",
+    "level": "Rookie"
+  },
+  {
+    "name": "Testmon",
+    "img": "https://example.com/img/testmon.jpg",
+    "level": "Nivel inventado"
+  },
+  {
+    "name": "Sinimagenmon",
+    "level": "Rookie"
+  },
+  {
+    "name": "Imagenvaciamon",
+    "img": "",
+    "level": "Champion"
+  },
+  {
+    "name": "",
+    "img": "https://example.com/img/sinnombre.jpg",
+    "level": "Rookie"
+  },
+  {
+    "name": "KuwagamonBis",
+    "img": "https://digimon.shadowsmith.com/img/kuwagamon.jpg",
+    "level": "champion"
+  },
+  {
+    "name": "VenomMyotismonBis",
+    "img": "https://digimon.shadowsmith.com/img/venommyotismon.jpg",
+    "level": "Mega",
+    "extra": "campo que la API no documenta"
+  },
+  {
+    "name": "Nulomon",
+    "img": "https://example.com/img/nulomon.jpg",
+    "level": null
+  }
+]

@@ -5,7 +5,7 @@
 - Nombre: Panel de administración de Digimon
 - Objetivo: CRUD de digimones con búsqueda y login, con base de datos y ORM
 - Repositorio: https://github.com/JavierBernabeu-sis/Proyecto-Digimon-David-Javier
-- Fase actual: Fase 5 - Catálogos, relaciones e inicializar datos (5.1 y 5.2 hechos)
+- Fase actual: Fase 5 - Catálogos, relaciones e inicializar datos terminada (5.1, 5.2 y 5.3)
 - Última actualización: 21/12/2026
  
 ## 2. Versiones (OBLIGATORIO RESPETAR)
@@ -40,6 +40,7 @@ Proyecto-Digimon-David-Javier/
 ├── digimones.db            # base de datos SQLite (NO se sube a Git, se genera sola)
 ├── app/
 │   ├── __init__.py
+│   ├── sesion.py           # ES_ADMIN y USUARIO_ACTUAL_ID (temporal hasta el login)
 │   ├── database.py         # engine, SessionLocal y crear_tablas()
 │   ├── models.py           # modelos SQLAlchemy
 │   ├── repositories/       # acceso a datos (CRUD, búsquedas)
@@ -48,7 +49,7 @@ Proyecto-Digimon-David-Javier/
 │   └── components/         # componentes de interfaz reutilizables
 ├── docs/                   # requisitos.md, modelo_datos.md
 ├── datos/                  # JSON de prueba + LEEME.md
-├── scripts/                # probar_orm.py, menu_orm.py (luego seed.py, crear_admin.py...)
+├── scripts/                # probar_orm.py, menu_orm.py, probar_repositorio_digimones.py, contar_consultas.py, seed.py (luego crear_admin.py)
 └── tests/
 ```
 - Cada subcarpeta de app/ lleva su propio __init__.py. tests/ lleva un .gitkeep mientras esté vacía
@@ -89,16 +90,20 @@ Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digi
 - 10/12/2026 La carga lazy de las relaciones provoca el problema N+1 al listar - se resolverá en los repositorios con selectinload
 - 10/12/2026 Navegación con NavigationRail a la izquierda y un Container a la derecha que cambia de vista en on_change - es el control de Flet para una barra lateral
 - 10/12/2026 Las vistas son clases con @ft.control que heredan de ft.Column y crean sus controles en init() - es la forma de hacer controles propios en Flet 1.0.4
-- 10/12/2026 ES_ADMIN en main.py como variable temporal para ocultar las secciones de admin, ahora Niveles y Usuarios (ahora está a True) - se quitará cuando haya login y se usará el rol del usuario
+- 10/12/2026 ES_ADMIN como variable temporal para ocultar lo que es solo de admin: las secciones Niveles y Usuarios y el botón Importar datos (ahora está a True). Desde el 21/12/2026 está en app/sesion.py - se quitará cuando haya login y se usará el rol del usuario
 - 18/12/2026 No llamamos a page.update() en los manejadores de eventos - en Flet 1.0.4 la página se actualiza sola al terminar el manejador (ver la excepción del 21/12/2026)
 - 18/12/2026 El repositorio de digimones lanza errores propios (DigimonError y sus hijos NombreRepetidoError, DigimonNoEncontradoError y DatosNoValidosError) - la vista los captura y enseña el mensaje sin saber nada de SQLAlchemy
 - 18/12/2026 El listado usa ft.DataTable con las columnas Imagen, Nombre, Nivel y Tipo - el nivel viene cargado con selectinload y se puede usar con la sesión cerrada
 - 21/12/2026 Un solo formulario (FormularioDigimon, un ft.AlertDialog en app/components/) para crear y editar, que se abre con page.show_dialog() y se cierra con page.pop_dialog() - así no se repite el código
 - 21/12/2026 Los datos que no son de Flet (el digimon, funciones) no se declaran como campos de la clase @ft.control, se guardan como atributos en un método (preparar()) - Flet intenta enviar los campos a la interfaz y da "Cannot serialize"
-- 21/12/2026 USUARIO_ACTUAL_ID = 1 (el admin) en digimones_view.py como creador de los digimones nuevos - se quitará cuando haya login
+- 21/12/2026 USUARIO_ACTUAL_ID = 1 (el admin) como creador de los digimones nuevos, ahora en app/sesion.py - se quitará cuando haya login
 - 21/12/2026 Niveles como catálogo con su propia sección (solo admin): listar, crear, renombrar (nombre y orden) y borrar - los niveles dejan de depender de los scripts de prueba
 - 21/12/2026 Un nivel solo se borra si ningún digimon lo usa (NivelEnUsoError) - la FK nivel_id ya lo impide, pero así el mensaje es claro
 - 21/12/2026 La columna Digimones de Niveles se calcula con una sola consulta GROUP BY (contar_digimones_por_nivel) - evita una consulta por cada nivel
+- 21/12/2026 ES_ADMIN y USUARIO_ACTUAL_ID pasan a app/sesion.py - la vista necesitaba ES_ADMIN y no puede importar main.py (import circular). Con el login se rellenará ahí
+- 21/12/2026 Importación en app/services/importacion_service.py, usada por scripts/seed.py y por el botón Importar datos - un solo código para los dos
+- 21/12/2026 La importación es idempotente: lee una vez los niveles y nombres que hay y salta lo que ya existe (también los nombres repetidos dentro del JSON) - se puede ejecutar varias veces sin duplicar ni dar error
+- 21/12/2026 Niveles desconocidos al importar: se crean con orden = el mayor que haya + 1. Se descartan los registros sin nombre, sin nivel o con textos más largos que la columna, y una img demasiado larga se guarda como None - decide lo que estaba pendiente del 03/12/2026
 - 21/12/2026 Los repositorios que devuelven digimones cargan el nivel con selectinload - medido con scripts/contar_consultas.py: siempre 2 consultas en vez de 1 + niveles distintos, y sin él daría DetachedInstanceError con la sesión cerrada
 - 21/12/2026 Borrar con un ft.AlertDialog de confirmación y un ft.SnackBar al terminar, los dos con page.show_dialog() - así no se borra nada por un clic sin querer y el usuario ve qué ha pasado
 - 21/12/2026 Excepción a la decisión del 18/12: si en un evento se llama a show_dialog() o pop_dialog(), hay que llamar a update() del control que ha cambiado (_refrescar_tabla() hace self.zona_tabla.update()) - esos métodos llaman a update() por dentro y entonces Flet no hace la actualización automática
@@ -128,23 +133,26 @@ Relaciones (relationship con back_populates): Usuario.digimones_creados <-> Digi
 - Hecho (fase 4 / 4.4): papelera en cada fila con diálogo de confirmación y SnackBar, y _refrescar_tabla() para que la tabla se vea actualizada al crear, editar y borrar
 - Hecho (fase 5 / 5.1): niveles_repository.py (listar, contar digimones por nivel, crear, renombrar y borrar con errores propios), app/components/formulario_nivel.py, app/views/niveles_view.py y la sección Niveles en main.py
 - Hecho (fase 5 / 5.2): entendida la relación digimon-nivel (se guarda nivel_id, digimon.nivel es un relationship) y medido el N+1 con scripts/contar_consultas.py. El desplegable de nivel ya estaba desde el 4.3
+- Hecho (fase 5 / 5.3): app/services/importacion_service.py, scripts/seed.py, botón Importar datos (solo admin), app/sesion.py, usuarios_repository.py (obtener_usuario) y los 3 JSON del profesor en datos/
 - Funciona:
   - python main.py abre el panel con la barra lateral y al pulsar cada sección cambia el título de la derecha (con ES_ADMIN = True salen Niveles y Usuarios y con False no)
   - En Digimones sale la tabla. Con Nuevo digimon y con el lápiz se abre el formulario, se validan los campos obligatorios, sale el error de nombre repetido debajo del nombre y al guardar la tabla se recarga al momento
   - Con la papelera sale la confirmación. Cancelar no hace nada y Borrar quita la fila al momento y enseña "Digimon borrado"
   - En Niveles se crean, renombran y borran niveles. Un nivel con digimones no se deja borrar y los niveles nuevos salen en el desplegable del formulario de digimon
   - python -m scripts.contar_consultas enseña con echo=True el SQL del listado con y sin selectinload y cuenta las consultas (no modifica la base de datos)
+  - python -m scripts.seed importa datos/muestra_api_digimon.json (16 leídos, 15 creados la primera vez). La segunda vez 0 creados y sin errores. Con una ruta importa otro JSON (python -m scripts.seed datos/muestra_api_casos_limite.json)
+  - El botón Importar datos de Digimones hace lo mismo, recarga la tabla y enseña el resumen. Con ES_ADMIN = False no sale
   - python -m scripts.probar_repositorio_digimones prueba todas las funciones del repositorio y sus errores
   - python -m scripts.probar_orm borra y crea las tablas en digimones.db, inserta 2 usuarios, 5 niveles, 11 digimones y 2 equipos, y prueba listar, buscar, filtrar con JOIN, actualizar y borrar
   - python -m scripts.menu_orm es un menú interactivo para hacer el CRUD de digimones viendo el código SQLAlchemy, el SQL equivalente y el SQL real
   - Comprobado que las FK funcionan (insertar con nivel_id inexistente da IntegrityError) y que el UNIQUE del nombre hace ROLLBACK
-- Pendiente (más adelante): requirements.txt (incluir python-dotenv), .env.example, subir los JSON de datos de prueba a datos/
+- Pendiente (más adelante): requirements.txt (incluir python-dotenv), .env.example
 - Errores abiertos: ninguno
  
 ## 9. Siguiente tarea
-- Fase 5 / prompt 5.3: scripts/seed.py y botón "Importar datos" (solo admin) idempotentes, con la lógica en app/services/
-- Después: búsqueda y filtro por nivel en la vista, login con roles, equipos y gestión de usuarios
+- Siguiente fase de la guía
+- Queda por hacer: búsqueda y filtro por nivel en la vista (el repositorio ya tiene buscar_digimones), login con roles (rellenará app/sesion.py), equipos, gestión de usuarios e importación desde la API
  
 ## 10. Código de referencia
 (Pega solo los archivos necesarios para la tarea, completos)
-- Para la fase 5: app/repositories/ (digimones y niveles), app/components/ (formularios), app/views/digimones_view.py, main.py y app/models.py
+- En general: main.py, app/sesion.py, app/models.py y los archivos de app/ de la parte que se vaya a tocar (repositories, services, components y views)
