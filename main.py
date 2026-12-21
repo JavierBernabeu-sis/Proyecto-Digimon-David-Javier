@@ -4,9 +4,10 @@ import flet as ft
 
 from app.views.digimones_view import DigimonesView
 from app.views.equipos_view import EquiposView
+from app.views.niveles_view import NivelesView
 from app.views.usuarios_view import UsuariosView
 
-# Temporal hasta que haya login: con False desaparece la sección Usuarios
+# Temporal hasta que haya login: con False desaparecen las secciones Niveles y Usuarios
 ES_ADMIN = True
 
 
@@ -21,6 +22,7 @@ def main(page: ft.Page):
         ("Equipos", ft.Icons.GROUPS_OUTLINED, ft.Icons.GROUPS, EquiposView),
     ]
     if ES_ADMIN:
+        secciones.append(("Niveles", ft.Icons.LAYERS_OUTLINED, ft.Icons.LAYERS, NivelesView))
         secciones.append(("Usuarios", ft.Icons.PERSON_OUTLINE, ft.Icons.PERSON, UsuariosView))
 
     # Zona de la derecha: al empezar muestra la primera sección
